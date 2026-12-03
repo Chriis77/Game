@@ -10126,7 +10126,7 @@ const CIN_COL={'Jack':'#ffd27a','La carta':'#f2e6c8','The letter':'#f2e6c8'};
 function cinTx(){return LANGC==='es'?CIN_TX.es:CIN_TX.en}
 function cinSlides(){const T=cinTx();return T.slides.map(s=>({k:'img',i:s.i,P:s.P})).concat([{k:'black'},{k:'last'}])}
 function startCin(){
-  pro={cin:1,deck:cinSlides(),s:0,l:0,ch:0,t:0,fo:-1,prev:-1,done:()=>{scene='play'}};scene='prologue';
+  pro={cin:1,deck:cinSlides(),s:0,l:0,ch:0,t:0,fo:-1,prev:-1,prevRes:0,res:0,done:()=>{scene='play'}};scene='prologue';
 }
 function cinNext(){const S=pro.deck[pro.s];pro.prev=S.k==='img'?S.i:-1;pro.prevRes=pro.res||0;pro.s++;pro.l=0;pro.ch=0;pro.t=0;pro.fo=-1}
 function cinUpdate(dt){
@@ -10138,12 +10138,13 @@ function cinUpdate(dt){
     if(tap&&pro.t>.35){SFX.blip();if(pro.ch<P[1].length)pro.ch=P[1].length;else{pro.l++;pro.ch=0;if(pro.l>=S.P.length)cinNext()}}
   }else if(S.k==='black'){
     if(pro.fo<0){if((tap&&pro.t>2.6)||pro.t>9)pro.fo=0}
-    else{pro.fo+=dt;if(pro.fo>=1.8)cinNext()}
+    else{pro.fo+=dt;if(pro.fo>=3.2)cinNext()}
   }else{
     if(tap&&pro.t>1.2){SFX.blip();pro.done()}
   }
 }
-function cinImg(m,a,z,cover,res){res=res||0;
+function cinImg(m,a,z,cover,res){
+  res=res||0;
   if(!m||!m.complete||!m.naturalWidth||a<=0)return;
   const Ha=cover?H:H-res,iw=m.naturalWidth,ih=m.naturalHeight,sc=(cover?Math.max(W/iw,H/ih):Math.min(W/iw,Ha/ih))*z,w=iw*sc,h=ih*sc;
   ctx.globalAlpha=a;ctx.drawImage(m,(W-w)/2,(Ha-h)/2,w,h);ctx.globalAlpha=1;
@@ -10181,21 +10182,25 @@ function cinDraw(){
     ctx.restore();
   }else if(S.k==='black'){
     const last=CIN_IM[5+(LANGC==='es'?0:1)];
-    let ov=1,ta;
-    if(pro.fo>=0){cinPic(last,1,0);ov=1-Math.min(1,pro.fo/1.8);ta=ov}
-    else{
+    let ta;
+    if(pro.fo>=0){
+      ta=Math.max(0,1-pro.fo/1.4);
+      const ov=Math.max(0,1-Math.max(0,pro.fo-1.4)/1.8);
+      if(ov<1){cinPic(last,1,0,0);ctx.fillStyle='rgba(0,0,0,'+ov+')';ctx.fillRect(0,0,W,H)}
+    }else{
       if(pro.prev>=0&&t<1.1)cinPic(CIN_IM[pro.prev],1-t/1.1,16,pro.prevRes);
       ta=Math.min(1,Math.max(0,(t-1.1)/1.6));
     }
-    if(pro.fo>=0){ctx.fillStyle='rgba(0,0,0,'+ov+')';ctx.fillRect(0,0,W,H)}
     ctx.save();ctx.globalAlpha=ta;
-    const fs=clamp(Math.min(W/34,H/12),15,28);cinFont(fs);
-    const ls=wrap(T.black,Math.min(W-48,680));let y=H/2-(ls.length-1)*fs*.7+fs*.3;
-    ctx.fillStyle='#ece2c6';ctx.textAlign='center';ctx.textBaseline='alphabetic';
-    for(const l of ls){ctx.fillText(l,W/2,y);y+=fs*1.4}
-    ctx.restore();ctx.textAlign='left';
+    const z=clamp(Math.min(W/30,H/11),15,34),ls=z*.1,mw=Math.min(W-48,760);
+    const ws=T.black.split(' ');let lines=[],cur='';
+    for(const w of ws){const c=cur?cur+' '+w:w;if(cur&&sWidth(c,z,700,ls)>mw){lines.push(cur);cur=w}else cur=c}
+    if(cur)lines.push(cur);
+    let y=H/2-(lines.length-1)*z*.75;
+    for(const l of lines){sText(l,W/2,y,z,'#f6f1e6',700,ls,'rgba(255,245,220,.6)');y+=z*1.5}
+    ctx.restore();
   }else{
-    cinPic(CIN_IM[5+(LANGC==='es'?0:1)],Math.min(1,t/.4),t);
+    cinPic(CIN_IM[5+(LANGC==='es'?0:1)],Math.min(1,t/.4),t,0);
     if(t>1.5&&Math.floor(performance.now()/400)%2===0)txt('▶',W-18,H-16,18,'#e8c96f','right',['#000',3]);
   }
   if('letterSpacing' in ctx)ctx.letterSpacing='0px';
